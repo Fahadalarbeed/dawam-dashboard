@@ -194,17 +194,25 @@ export default function GeneratorsPage({ admin = false, onLogout } = {}) {
         {admin && onLogout && <button className="gen-logout" onClick={onLogout}>خروج</button>}
       </header>
 
-      {admin && (
-        <div className="gen-govs">
-          <label className="gen-govs-t" htmlFor="gov-select">المحافظة</label>
-          <select id="gov-select" className="gen-gov-select" value={gov} onChange={(e) => setGov(e.target.value)}>
-            {[['all', 'كل المحافظات'], ...GOVERNORATES.map((g) => [g, g])].map(([k, label]) => {
-              const n = k === 'all' ? (active || []).length : (active || []).filter((x) => govOf(x) === k).length;
-              return <option key={k} value={k}>{label}{active ? ` (${n})` : ''}</option>;
-            })}
-          </select>
-        </div>
-      )}
+      {admin && (() => {
+        const all = active || [];
+        const scoped = gov === 'all' ? all : all.filter((x) => govOf(x) === gov);
+        const cnt = scoped.reduce((s2, x) => s2 + (x.gen_count || 1), 0);
+        return (
+          <div className="gen-govs">
+            <div className="gen-govs-main">
+              <div className="gen-govs-t">{gov === 'all' ? 'الإجمالي — كل المحافظات' : `محافظة ${gov}`}</div>
+              <div className="gen-govs-n mono">{active ? cnt : '…'} <small>مولد</small></div>
+            </div>
+            <select className="gen-gov-select" value={gov} onChange={(e) => setGov(e.target.value)} aria-label="اختيار المحافظة">
+              {[['all', 'الإجمالي'], ...GOVERNORATES.map((g) => [g, g])].map(([k, label]) => {
+                const n = (k === 'all' ? all : all.filter((x) => govOf(x) === k)).reduce((s2, x) => s2 + (x.gen_count || 1), 0);
+                return <option key={k} value={k}>{label}{active ? ` (${n})` : ''}</option>;
+              })}
+            </select>
+          </div>
+        );
+      })()}
 
       <div className="gen-sum">
         {CARDS.map(([key, n, ar, en, color]) => (
@@ -730,9 +738,12 @@ const CSS = `
 .gen-stats b { font-size: 16px; font-weight: 800; color: var(--navy); }
 @media (min-width: 900px) { .gen-stats { grid-template-columns: repeat(6, minmax(0,1fr)); } }
 .gen-govs { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 10px 12px; margin-bottom: 12px; }
-.gen-govs { display: flex; align-items: center; gap: 10px; }
-.gen-govs-t { font-size: 14px; font-weight: 800; color: var(--navy); white-space: nowrap; }
-.gen-gov-select { flex: 1; max-width: 360px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--navy); background: var(--bg); color: var(--text); font-family: 'Cairo', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; }
+.gen-govs { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.gen-govs-main { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.gen-govs-t { font-size: 18px; font-weight: 800; color: var(--navy); }
+.gen-govs-n { font-size: 26px; font-weight: 800; color: var(--gold); }
+.gen-govs-n small { font-family: 'Cairo', sans-serif; font-size: 13px; color: var(--text-muted); }
+.gen-gov-select { flex: none; width: auto !important; min-width: 200px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--navy); background: var(--bg); color: var(--text); font-family: 'Cairo', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; }
 .gen-govs-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .gen-govs-row button { border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 999px; padding: 7px 13px; font-family: 'Cairo', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; }
 .gen-govs-row button span { font-size: 11px; color: var(--text-muted); margin-inline-start: 4px; }
