@@ -9,6 +9,7 @@ import { AREA_LIST } from '../lib/constants';
 import { htmlToPdfBlob, downloadBlob, sharePdf } from '../lib/pdf';
 import { buildGeneratorsDoc } from '../lib/generatorsReport';
 import { useLang, LangToggle } from '../lib/i18n';
+import { GOVERNORATES, govOf } from '../lib/governorates';
 import NewGeneratorForm from '../components/NewGeneratorForm';
 import LocationPicker, { mapsUrl } from '../components/LocationPicker';
 
@@ -51,7 +52,9 @@ const EMPTY = {
   gen_count: 1, size_kva: '', gen_no: '', wires: '', shift: '', connected_on: '', notes: '', install_reason: '',
 };
 
-export default function GeneratorsPage() {
+// admin: حساب الأدمن — يشوف كل المحافظات مع فلتر المحافظة
+export default function GeneratorsPage({ admin = false, onLogout } = {}) {
+  const [gov, setGov] = useState('all');
   const { t } = useLang();
   const [active, setActive] = useState(null);
   const [error, setError] = useState('');
@@ -97,8 +100,9 @@ export default function GeneratorsPage() {
     return () => { cancelled = true; };
   }, [showSearch, search, active]);
 
+  const byGov = useCallback((list) => (admin && gov !== 'all' ? list.filter((g) => govOf(g) === gov) : list), [admin, gov]);
   const summary = useMemo(() => {
-    const list = active || [];
+    const list = byGov(active || []);
     const sum = (f) => list.filter(f).reduce((s, g) => s + (g.gen_count || 1), 0);
     return {
       running: sum((g) => g.status === 'running'),
@@ -107,14 +111,14 @@ export default function GeneratorsPage() {
       HT: sum((g) => g.gen_type === 'HT'),
       days: list.reduce((s, g) => s + generatorDays(g), 0),
     };
-  }, [active]);
+  }, [active, byGov]);
 
   const rows = useMemo(() => {
-    let list = results || active || [];
+    let list = byGov(results || active || []);
     if (filter === 'running' || filter === 'standby') list = list.filter((g) => g.status === filter);
     if (filter === 'LT' || filter === 'HT') list = list.filter((g) => g.gen_type === filter);
     return list;
-  }, [results, active, filter]);
+  }, [results, active, filter, byGov]);
   const rowsCount = rows.reduce((s, g) => s + (g.gen_count || 1), 0);
   function inPeriod(ts) {
     if (!ts) return false;
@@ -141,7 +145,8 @@ export default function GeneratorsPage() {
     try {
       const label = { running: 'الشغالة', standby: 'ستاند باي', LT: 'LT', HT: 'HT' }[filter] || '';
       const range = results ? `${search.by === 'removed' ? 'الإزالة' : 'الإيصال'} ${search.from || '…'} → ${search.to || '…'}` : '';
-      const blob = await htmlToPdfBlob(buildGeneratorsDoc(rows, { title: [label, range].filter(Boolean).join(' — ') }), 'l', 2);
+      const govLabel = admin ? (gov === 'all' ? 'كل المحافظات' : `محافظة ${gov}`) : '';
+      const blob = await htmlToPdfBlob(buildGeneratorsDoc(rows, { title: [govLabel, label, range].filter(Boolean).join(' — ') }), 'l', 2);
       const name = `مولدات-الفروانية-${todayISO()}.pdf`;
       if (mode === 'share') await sharePdf(blob, name);
       else {
@@ -181,12 +186,29 @@ export default function GeneratorsPage() {
         <img src="/logo.png" alt="" style={{ width: 44, height: 44, objectFit: 'contain' }} />
         <div style={{ flex: 1 }}>
           <h1 style={{ fontSize: 20, fontWeight: 800, margin: 0, lineHeight: 1.25 }}>
-            {t("مولدات محافظة الفروانية")} <En style={{ display: 'inline', fontSize: 13, fontWeight: 600 }}>Generators</En>
+            {admin ? 'مولدات الكويت — كل المحافظات' : t("مولدات محافظة الفروانية")} <En style={{ display: 'inline', fontSize: 13, fontWeight: 600 }}>Generators</En>
           </h1>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{t('مراقبة الفروانية')} — {fmtDate(todayISO())}</div>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{admin ? '👑 حساب الأدمن' : t('مراقبة الفروانية')} — {fmtDate(todayISO())}</div>
         </div>
         <LangToggle />
+        {admin && onLogout && <button className="gen-logout" onClick={onLogout}>خروج</button>}
       </header>
+
+      {admin && (
+        <div className="gen-govs">
+          <div className="gen-govs-t">المحافظة</div>
+          <div className="gen-govs-row">
+            {[['all', 'كل المحافظات'], ...GOVERNORATES.map((g) => [g, g])].map(([k, label]) => {
+              const n = k === 'all' ? (active || []).length : (active || []).filter((x) => govOf(x) === k).length;
+              return (
+                <button key={k} className={gov === k ? 'on' : ''} onClick={() => setGov(k)}>
+                  {label} <span className="mono">{active ? n : '…'}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       <div className="gen-sum">
         {CARDS.map(([key, n, ar, en, color]) => (
@@ -265,6 +287,7 @@ export default function GeneratorsPage() {
           <thead>
             <tr>
               <th className="grp" rowSpan={2}>{t("م")}</th>
+              {admin && <th className="grp" rowSpan={2}>المحافظة</th>}
               <th className="grp" colSpan={5}>{t("العنوان")}</th>
               <th className="grp" colSpan={5}>{t("مصدر التغذية")}</th>
               <th className="grp" colSpan={5}>{t("بيانات المولد")}</th>
@@ -284,9 +307,9 @@ export default function GeneratorsPage() {
             </tr>
           </thead>
           <tbody>
-            {active === null && <tr><td colSpan={results ? 24 : 23} className="gen-empty">{t("جارٍ التحميل...")}</td></tr>}
+            {active === null && <tr><td colSpan={(results ? 24 : 23) + (admin ? 1 : 0)} className="gen-empty">{t("جارٍ التحميل...")}</td></tr>}
             {active !== null && rows.length === 0 && (
-              <tr><td colSpan={results ? 24 : 23} className="gen-empty">{results ? t('لا توجد نتائج') : t('لا توجد مولدات — اضغط "تركيب / إزالة مولد"')}</td></tr>
+              <tr><td colSpan={(results ? 24 : 23) + (admin ? 1 : 0)} className="gen-empty">{results ? t('لا توجد نتائج') : t('لا توجد مولدات — اضغط "تركيب / إزالة مولد"')}</td></tr>
             )}
             {rows.map((g, i) => {
               const removed = !!g.removed_at;
@@ -294,6 +317,7 @@ export default function GeneratorsPage() {
               return (
                 <tr key={g.id} className={removed ? 'rm' : sb ? 'sb' : ''}>
                   <td>{i + 1}</td>
+                  {admin && <td><b className="gen-gov">{govOf(g)}</b></td>}
                   <td>{t(g.area)}</td><td>{g.block}</td><td>{g.street}</td><td>{t(g.plot)}</td>
                   <td>{g.lat != null && g.lng != null ? <a className="gen-loc" href={mapsUrl(g.lat, g.lng)} target="_blank" rel="noreferrer">{t("📍 خريطة")}</a> : '—'}</td>
                   <td className="mono">{g.station}</td><td className="mono">{g.uds}</td><td className="mono">{g.spur}</td>
@@ -338,7 +362,7 @@ export default function GeneratorsPage() {
             })}
             {rows.length > 0 && (
               <tr className="tot">
-                <td colSpan={11} style={{ textAlign: 'left' }}>{t("المجموع / Total")}</td>
+                <td colSpan={admin ? 12 : 11} style={{ textAlign: 'left' }}>{t("المجموع / Total")}</td>
                 <td className="mono">{rowsCount}</td>
                 <td colSpan={results ? 12 : 11}></td>
               </tr>
@@ -709,6 +733,15 @@ const CSS = `
 .gen-stats span { display: block; font-size: 11.5px; color: var(--text-muted); }
 .gen-stats b { font-size: 16px; font-weight: 800; color: var(--navy); }
 @media (min-width: 900px) { .gen-stats { grid-template-columns: repeat(6, minmax(0,1fr)); } }
+.gen-govs { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 10px 12px; margin-bottom: 12px; }
+.gen-govs-t { font-size: 12px; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; }
+.gen-govs-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.gen-govs-row button { border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 999px; padding: 7px 13px; font-family: 'Cairo', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; }
+.gen-govs-row button span { font-size: 11px; color: var(--text-muted); margin-inline-start: 4px; }
+.gen-govs-row button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+.gen-govs-row button.on span { color: #D9C79A; }
+.gen-gov { font-size: 12px; color: var(--navy); white-space: nowrap; }
+.gen-logout { flex: none; border: 1px solid #E6B3AE; background: #FDECEA; color: #B3261E; border-radius: 999px; padding: 6px 14px; font-family: 'Cairo', sans-serif; font-size: 13px; font-weight: 800; cursor: pointer; }
 /* الكمبيوتر: الصفحة بعرض الشاشة والجدول كامل بدون تمرير */
 @media (min-width: 1100px) {
   .gen-wrap { max-width: 1880px; padding-left: 28px; padding-right: 28px; }
