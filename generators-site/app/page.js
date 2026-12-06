@@ -196,17 +196,13 @@ export default function GeneratorsPage({ admin = false, onLogout } = {}) {
 
       {admin && (
         <div className="gen-govs">
-          <div className="gen-govs-t">المحافظة</div>
-          <div className="gen-govs-row">
+          <label className="gen-govs-t" htmlFor="gov-select">المحافظة</label>
+          <select id="gov-select" className="gen-gov-select" value={gov} onChange={(e) => setGov(e.target.value)}>
             {[['all', 'كل المحافظات'], ...GOVERNORATES.map((g) => [g, g])].map(([k, label]) => {
               const n = k === 'all' ? (active || []).length : (active || []).filter((x) => govOf(x) === k).length;
-              return (
-                <button key={k} className={gov === k ? 'on' : ''} onClick={() => setGov(k)}>
-                  {label} <span className="mono">{active ? n : '…'}</span>
-                </button>
-              );
+              return <option key={k} value={k}>{label}{active ? ` (${n})` : ''}</option>;
             })}
-          </div>
+          </select>
         </div>
       )}
 
@@ -734,7 +730,9 @@ const CSS = `
 .gen-stats b { font-size: 16px; font-weight: 800; color: var(--navy); }
 @media (min-width: 900px) { .gen-stats { grid-template-columns: repeat(6, minmax(0,1fr)); } }
 .gen-govs { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 10px 12px; margin-bottom: 12px; }
-.gen-govs-t { font-size: 12px; font-weight: 800; color: var(--text-muted); margin-bottom: 6px; }
+.gen-govs { display: flex; align-items: center; gap: 10px; }
+.gen-govs-t { font-size: 14px; font-weight: 800; color: var(--navy); white-space: nowrap; }
+.gen-gov-select { flex: 1; max-width: 360px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--navy); background: var(--bg); color: var(--text); font-family: 'Cairo', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; }
 .gen-govs-row { display: flex; flex-wrap: wrap; gap: 6px; }
 .gen-govs-row button { border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 999px; padding: 7px 13px; font-family: 'Cairo', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; }
 .gen-govs-row button span { font-size: 11px; color: var(--text-muted); margin-inline-start: 4px; }
