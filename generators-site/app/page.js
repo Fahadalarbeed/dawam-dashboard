@@ -40,6 +40,13 @@ function fmtDur(ms, t = (x, v) => x.replace(/\{(\w+)\}/g, (_, k) => v[k])) {
   if (!d) return t('{h} ساعة', { h: hh });
   return hh ? t('{d} يوم و {h} ساعة', { d, h: hh }) : t('{d} يوم', { d });
 }
+// متأخر: LT مركّب ٣ أيام أو أكثر، HT ٥ أيام أو أكثر (وما انشال)
+const LATE_DAYS = { LT: 3, HT: 5 };
+function lateType(g) {
+  if (g.removed_at) return null;
+  const lim = LATE_DAYS[g.gen_type];
+  return lim && generatorDays(g) >= lim ? g.gen_type : null;
+}
 function En({ children, style }) {
   const { en } = useLang();
   if (en) return null;
@@ -117,6 +124,8 @@ export default function GeneratorsPage({ admin = false, onLogout } = {}) {
     let list = byGov(results || active || []);
     if (filter === 'running' || filter === 'standby') list = list.filter((g) => g.status === filter);
     if (filter === 'LT' || filter === 'HT') list = list.filter((g) => g.gen_type === filter);
+    if (filter === 'lateLT') list = list.filter((g) => lateType(g) === 'LT');
+    if (filter === 'lateHT') list = list.filter((g) => lateType(g) === 'HT');
     return list;
   }, [results, active, filter, byGov]);
   const rowsCount = rows.reduce((s, g) => s + (g.gen_count || 1), 0);
@@ -143,7 +152,7 @@ export default function GeneratorsPage({ admin = false, onLogout } = {}) {
     if (!rows.length) { alert(t('ما فيه مولدات بالجدول')); return; }
     setPrinting(mode);
     try {
-      const label = { running: 'الشغالة', standby: 'ستاند باي', LT: 'LT', HT: 'HT' }[filter] || '';
+      const label = { running: 'الشغالة', standby: 'ستاند باي', LT: 'LT', HT: 'HT', lateLT: 'LT متأخر (3 أيام فأكثر)', lateHT: 'HT متأخر (5 أيام فأكثر)' }[filter] || '';
       const range = results ? `${search.by === 'removed' ? 'الإزالة' : 'الإيصال'} ${search.from || '…'} → ${search.to || '…'}` : '';
       const govLabel = admin ? (gov === 'all' ? 'كل المحافظات' : `محافظة ${gov}`) : '';
       const blob = await htmlToPdfBlob(buildGeneratorsDoc(rows, { title: [govLabel, label, range].filter(Boolean).join(' — ') }), 'l', 2);
@@ -220,6 +229,21 @@ export default function GeneratorsPage({ admin = false, onLogout } = {}) {
                 })}
               </select>
             </label>
+          </div>
+        );
+      })()}
+
+      {(() => {
+        const base = byGov(active || []);
+        const cnt = (t2) => base.filter((g) => lateType(g) === t2).reduce((s2, g) => s2 + (g.gen_count || 1), 0);
+        return (
+          <div className="gen-late">
+            {[['lateLT', 'LT', 'مولدات LT متأخرة', `مركّبة ${LATE_DAYS.LT} أيام أو أكثر`, 'red'], ['lateHT', 'HT', 'مولدات HT متأخرة', `مركّبة ${LATE_DAYS.HT} أيام أو أكثر`, 'orange']].map(([key, t2, title, sub, tone]) => (
+              <button key={key} className={`gen-late-box ${tone}${filter === key ? ' on' : ''}`} onClick={() => setFilter(filter === key ? 'all' : key)}>
+                <span className="gen-late-n mono">{active ? cnt(t2) : '…'}</span>
+                <span className="gen-late-txt"><b>⚠️ {title}</b><small>{sub}{filter === key ? ' — اضغط مرة ثانية للكل' : ''}</small></span>
+              </button>
+            ))}
           </div>
         );
       })()}
@@ -329,7 +353,7 @@ export default function GeneratorsPage({ admin = false, onLogout } = {}) {
               const removed = !!g.removed_at;
               const sb = g.status === 'standby';
               return (
-                <tr key={g.id} className={removed ? 'rm' : sb ? 'sb' : ''}>
+                <tr key={g.id} className={removed ? 'rm' : lateType(g) === 'LT' ? 'late-lt' : lateType(g) === 'HT' ? 'late-ht' : sb ? 'sb' : ''}>
                   <td>{i + 1}</td>
                   {admin && <td><b className="gen-gov">{govOf(g)}</b></td>}
                   <td>{t(g.area)}</td><td>{g.block}</td><td>{g.street}</td><td>{t(g.plot)}</td>
@@ -687,6 +711,20 @@ const CSS = `
 .gen-table th.grp { background: #0E1830; }
 .gen-table td { padding: 7px 6px; border-bottom: 1px solid var(--border); border-left: 1px solid var(--surface-2); white-space: nowrap; text-align: center; }
 .gen-table tr.sb td { background: #FFFBF0; }
+.gen-table tr.late-lt td { background: #FDE2E0; }
+.gen-table tr.late-lt td:first-child { box-shadow: inset -4px 0 0 #D0392F; }
+.gen-table tr.late-ht td { background: #FFE9D2; }
+.gen-table tr.late-ht td:first-child { box-shadow: inset -4px 0 0 #E8780C; }
+.gen-late { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; margin-bottom: 12px; }
+.gen-late-box { display: flex; align-items: center; gap: 12px; text-align: start; padding: 12px 14px; border-radius: 16px; cursor: pointer; font-family: 'Cairo', sans-serif; border: 2px solid transparent; }
+.gen-late-box.red { background: #FDECEA; border-color: #F3B9B3; color: #8E1F17; }
+.gen-late-box.orange { background: #FFF1E3; border-color: #F6C895; color: #8A4A05; }
+.gen-late-box.red.on { background: #D0392F; border-color: #D0392F; color: #fff; }
+.gen-late-box.orange.on { background: #E8780C; border-color: #E8780C; color: #fff; }
+.gen-late-n { font-size: 30px; font-weight: 800; line-height: 1; min-width: 38px; text-align: center; }
+.gen-late-txt { display: flex; flex-direction: column; }
+.gen-late-txt b { font-size: 14.5px; }
+.gen-late-txt small { font-size: 11.5px; opacity: .85; }
 .gen-table tr.rm td { color: var(--text-muted); background: #FAFAF7; }
 .gen-table tr.tot td { background: var(--surface-2); font-weight: 700; }
 .gen-table b { font-weight: 700; }
