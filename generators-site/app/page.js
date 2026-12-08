@@ -188,7 +188,7 @@ export default function GeneratorsPage({ admin = false, onLogout } = {}) {
           <h1 style={{ fontSize: 20, fontWeight: 800, margin: 0, lineHeight: 1.25 }}>
             {admin ? 'مولدات الكويت — كل المحافظات' : t("مولدات محافظة الفروانية")} <En style={{ display: 'inline', fontSize: 13, fontWeight: 600 }}>Generators</En>
           </h1>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{admin ? '👑 حساب الأدمن' : t('مراقبة الفروانية')} — {fmtDate(todayISO())}</div>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{admin ? '👑 لوحة الأدمن' : t('مراقبة الفروانية')} — {fmtDate(todayISO())}</div>
         </div>
         <LangToggle />
         {admin && onLogout && <button className="gen-logout" onClick={onLogout}>خروج</button>}
