@@ -29,6 +29,8 @@ const EN = {
   'ستاند باي': 'Standby',
   'الكل': 'All',
   'المولدات الشغالة': 'Running generators',
+  '⚠️ LT متأخر': '⚠️ LT overdue (3+ days)',
+  '⚠️ HT متأخر': '⚠️ HT overdue (5+ days)',
   'إجمالي أيام التشغيل': 'Total running days',
   'مُزال': 'Removed',
   'الشغالة': 'Running',

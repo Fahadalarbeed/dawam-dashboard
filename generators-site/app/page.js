@@ -116,6 +116,8 @@ export default function GeneratorsPage({ admin = false, onLogout } = {}) {
       standby: sum((g) => g.status === 'standby'),
       LT: sum((g) => g.gen_type === 'LT'),
       HT: sum((g) => g.gen_type === 'HT'),
+      lateLT: sum((g) => lateType(g) === 'LT'),
+      lateHT: sum((g) => lateType(g) === 'HT'),
       days: list.reduce((s, g) => s + generatorDays(g), 0),
     };
   }, [active, byGov]);
@@ -184,6 +186,8 @@ export default function GeneratorsPage({ admin = false, onLogout } = {}) {
     ['standby', summary.standby, 'ستاند باي', 'Standby', '#B97F00'],
     ['LT', summary.LT, 'LT', '', '#13896A'],
     ['HT', summary.HT, 'HT', '', '#D0592F'],
+    ['lateLT', summary.lateLT, '⚠️ LT متأخر', `${LATE_DAYS.LT} أيام فأكثر`, '#D0392F'],
+    ['lateHT', summary.lateHT, '⚠️ HT متأخر', `${LATE_DAYS.HT} أيام فأكثر`, '#E8780C'],
   ];
   const TABS = [['all', 'الكل'], ['running', 'شغال'], ['standby', 'ستاند باي'], ['HT', 'HT'], ['LT', 'LT']];
 
@@ -229,21 +233,6 @@ export default function GeneratorsPage({ admin = false, onLogout } = {}) {
                 })}
               </select>
             </label>
-          </div>
-        );
-      })()}
-
-      {(() => {
-        const base = byGov(active || []);
-        const cnt = (t2) => base.filter((g) => lateType(g) === t2).reduce((s2, g) => s2 + (g.gen_count || 1), 0);
-        return (
-          <div className="gen-late">
-            {[['lateLT', 'LT', 'مولدات LT متأخرة', `مركّبة ${LATE_DAYS.LT} أيام أو أكثر`, 'red'], ['lateHT', 'HT', 'مولدات HT متأخرة', `مركّبة ${LATE_DAYS.HT} أيام أو أكثر`, 'orange']].map(([key, t2, title, sub, tone]) => (
-              <button key={key} className={`gen-late-box ${tone}${filter === key ? ' on' : ''}`} onClick={() => setFilter(filter === key ? 'all' : key)}>
-                <span className="gen-late-n mono">{active ? cnt(t2) : '…'}</span>
-                <span className="gen-late-txt"><b>⚠️ {title}</b><small>{sub}{filter === key ? ' — اضغط مرة ثانية للكل' : ''}</small></span>
-              </button>
-            ))}
           </div>
         );
       })()}
@@ -679,7 +668,8 @@ const CSS = `
 .gen-wrap { max-width: 1200px; }
 .en-sub { display: block; font-size: 10.5px; font-weight: 500; color: var(--text-muted); direction: ltr; font-family: 'Cairo', sans-serif; }
 .gen-sum { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
-@media (min-width: 720px) { .gen-sum { grid-template-columns: repeat(5, minmax(0, 1fr)); } .gen-card.wide { grid-column: auto; display: block; } }
+@media (min-width: 720px) { .gen-sum { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .gen-sum { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .gen-card {
   background: var(--surface); border: 1px solid var(--border); border-top: 4px solid; border-radius: 16px;
   padding: 11px 12px; text-align: right; font-family: 'Cairo', sans-serif; color: var(--text); cursor: pointer; box-shadow: var(--shadow);
@@ -715,16 +705,6 @@ const CSS = `
 .gen-table tr.late-lt td:first-child { box-shadow: inset -4px 0 0 #D0392F; }
 .gen-table tr.late-ht td { background: #FFE9D2; }
 .gen-table tr.late-ht td:first-child { box-shadow: inset -4px 0 0 #E8780C; }
-.gen-late { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; margin-bottom: 12px; }
-.gen-late-box { display: flex; align-items: center; gap: 12px; text-align: start; padding: 12px 14px; border-radius: 16px; cursor: pointer; font-family: 'Cairo', sans-serif; border: 2px solid transparent; }
-.gen-late-box.red { background: #FDECEA; border-color: #F3B9B3; color: #8E1F17; }
-.gen-late-box.orange { background: #FFF1E3; border-color: #F6C895; color: #8A4A05; }
-.gen-late-box.red.on { background: #D0392F; border-color: #D0392F; color: #fff; }
-.gen-late-box.orange.on { background: #E8780C; border-color: #E8780C; color: #fff; }
-.gen-late-n { font-size: 30px; font-weight: 800; line-height: 1; min-width: 38px; text-align: center; }
-.gen-late-txt { display: flex; flex-direction: column; }
-.gen-late-txt b { font-size: 14.5px; }
-.gen-late-txt small { font-size: 11.5px; opacity: .85; }
 .gen-table tr.rm td { color: var(--text-muted); background: #FAFAF7; }
 .gen-table tr.tot td { background: var(--surface-2); font-weight: 700; }
 .gen-table b { font-weight: 700; }
