@@ -214,7 +214,6 @@ export default function GeneratorsPage({ admin = false, onLogout } = {}) {
         return (
           <div className="gen-govs">
             <div className="gen-govs-main">
-              <span className="gen-govs-ic" aria-hidden="true">🗺️</span>
               <div>
                 <div className="gen-govs-k">{gov === 'all' ? 'الإجمالي' : 'محافظة'}</div>
                 <div className="gen-govs-t">{gov === 'all' ? 'كل المحافظات' : gov}</div>
@@ -769,7 +768,6 @@ const CSS = `
   background: linear-gradient(135deg, #16233F 0%, #22355E 100%); box-shadow: 0 10px 26px rgba(22,35,63,.18); position: relative; overflow: hidden; }
 .gen-govs::after { content: ''; position: absolute; inset-inline-start: -40px; top: -60px; width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle, rgba(176,141,63,.35), transparent 70%); pointer-events: none; }
 .gen-govs-main { display: flex; align-items: center; gap: 14px; position: relative; z-index: 1; }
-.gen-govs-ic { width: 46px; height: 46px; border-radius: 14px; background: rgba(255,255,255,.1); display: grid; place-items: center; font-size: 22px; flex: none; }
 .gen-govs-k { font-size: 12px; font-weight: 700; color: #D9C79A; letter-spacing: .2px; }
 .gen-govs-t { font-size: 19px; font-weight: 800; line-height: 1.3; }
 .gen-govs-n { display: flex; align-items: baseline; gap: 6px; padding-inline-start: 16px; margin-inline-start: 4px; border-inline-start: 1px solid rgba(255,255,255,.18); }
