@@ -201,15 +201,25 @@ export default function GeneratorsPage({ admin = false, onLogout } = {}) {
         return (
           <div className="gen-govs">
             <div className="gen-govs-main">
-              <div className="gen-govs-t">{gov === 'all' ? 'الإجمالي — كل المحافظات' : `محافظة ${gov}`}</div>
-              <div className="gen-govs-n mono">{active ? cnt : '…'} <small>مولد</small></div>
+              <span className="gen-govs-ic" aria-hidden="true">🗺️</span>
+              <div>
+                <div className="gen-govs-k">{gov === 'all' ? 'الإجمالي' : 'محافظة'}</div>
+                <div className="gen-govs-t">{gov === 'all' ? 'كل المحافظات' : gov}</div>
+              </div>
+              <div className="gen-govs-n">
+                <b className="mono">{active ? cnt : '…'}</b>
+                <small>مولد</small>
+              </div>
             </div>
-            <select className="gen-gov-select" value={gov} onChange={(e) => setGov(e.target.value)} aria-label="اختيار المحافظة">
-              {[['all', 'الإجمالي'], ...GOVERNORATES.map((g) => [g, g])].map(([k, label]) => {
-                const n = (k === 'all' ? all : all.filter((x) => govOf(x) === k)).reduce((s2, x) => s2 + (x.gen_count || 1), 0);
-                return <option key={k} value={k}>{label}{active ? ` (${n})` : ''}</option>;
-              })}
-            </select>
+            <label className="gen-gov-pick">
+              <span>اختر المحافظة</span>
+              <select value={gov} onChange={(e) => setGov(e.target.value)} aria-label="اختيار المحافظة">
+                {[['all', 'الإجمالي — كل المحافظات'], ...GOVERNORATES.map((g) => [g, g])].map(([k, label]) => {
+                  const n = (k === 'all' ? all : all.filter((x) => govOf(x) === k)).reduce((s2, x) => s2 + (x.gen_count || 1), 0);
+                  return <option key={k} value={k}>{label}{active ? `  ·  ${n}` : ''}</option>;
+                })}
+              </select>
+            </label>
           </div>
         );
       })()}
@@ -737,18 +747,24 @@ const CSS = `
 .gen-stats span { display: block; font-size: 11.5px; color: var(--text-muted); }
 .gen-stats b { font-size: 16px; font-weight: 800; color: var(--navy); }
 @media (min-width: 900px) { .gen-stats { grid-template-columns: repeat(6, minmax(0,1fr)); } }
-.gen-govs { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 10px 12px; margin-bottom: 12px; }
-.gen-govs { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.gen-govs-main { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
-.gen-govs-t { font-size: 18px; font-weight: 800; color: var(--navy); }
-.gen-govs-n { font-size: 26px; font-weight: 800; color: var(--gold); }
-.gen-govs-n small { font-family: 'Cairo', sans-serif; font-size: 13px; color: var(--text-muted); }
-.gen-gov-select { flex: none; width: auto !important; min-width: 200px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--navy); background: var(--bg); color: var(--text); font-family: 'Cairo', sans-serif; font-size: 15px; font-weight: 700; cursor: pointer; }
-.gen-govs-row { display: flex; flex-wrap: wrap; gap: 6px; }
-.gen-govs-row button { border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 999px; padding: 7px 13px; font-family: 'Cairo', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; }
-.gen-govs-row button span { font-size: 11px; color: var(--text-muted); margin-inline-start: 4px; }
-.gen-govs-row button.on { background: var(--navy); color: #fff; border-color: var(--navy); }
-.gen-govs-row button.on span { color: #D9C79A; }
+.gen-govs { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; padding: 16px 18px; border-radius: 20px; color: #fff;
+  background: linear-gradient(135deg, #16233F 0%, #22355E 100%); box-shadow: 0 10px 26px rgba(22,35,63,.18); position: relative; overflow: hidden; }
+.gen-govs::after { content: ''; position: absolute; inset-inline-start: -40px; top: -60px; width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle, rgba(176,141,63,.35), transparent 70%); pointer-events: none; }
+.gen-govs-main { display: flex; align-items: center; gap: 14px; position: relative; z-index: 1; }
+.gen-govs-ic { width: 46px; height: 46px; border-radius: 14px; background: rgba(255,255,255,.1); display: grid; place-items: center; font-size: 22px; flex: none; }
+.gen-govs-k { font-size: 12px; font-weight: 700; color: #D9C79A; letter-spacing: .2px; }
+.gen-govs-t { font-size: 19px; font-weight: 800; line-height: 1.3; }
+.gen-govs-n { display: flex; align-items: baseline; gap: 6px; padding-inline-start: 16px; margin-inline-start: 4px; border-inline-start: 1px solid rgba(255,255,255,.18); }
+.gen-govs-n b { font-size: 32px; font-weight: 800; color: #E8C66A; line-height: 1; }
+.gen-govs-n small { font-size: 13px; color: rgba(255,255,255,.7); font-family: 'Cairo', sans-serif; }
+.gen-gov-pick { display: flex; flex-direction: column; gap: 4px; position: relative; z-index: 1; min-width: 230px; }
+.gen-gov-pick span { font-size: 11.5px; font-weight: 700; color: rgba(255,255,255,.7); }
+.gen-gov-pick select { appearance: none; -webkit-appearance: none; width: 100% !important; padding: 11px 14px; padding-inline-end: 40px; border-radius: 14px; border: 1.5px solid rgba(232,198,106,.7);
+  background: #fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2316233F' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>") no-repeat left 14px center;
+  color: #16233F; font-family: 'Cairo', sans-serif; font-size: 15px; font-weight: 800; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,.12); }
+html[dir="ltr"] .gen-gov-pick select { background-position: right 14px center; }
+.gen-gov-pick select:focus { outline: none; border-color: #E8C66A; box-shadow: 0 0 0 3px rgba(232,198,106,.35); }
+@media (max-width: 640px) { .gen-gov-pick { min-width: 0; width: 100%; } .gen-govs-n b { font-size: 26px; } }
 .gen-gov { font-size: 12px; color: var(--navy); white-space: nowrap; }
 .gen-logout { flex: none; border: 1px solid #E6B3AE; background: #FDECEA; color: #B3261E; border-radius: 999px; padding: 6px 14px; font-family: 'Cairo', sans-serif; font-size: 13px; font-weight: 800; cursor: pointer; }
 /* الكمبيوتر: الصفحة بعرض الشاشة والجدول كامل بدون تمرير */
