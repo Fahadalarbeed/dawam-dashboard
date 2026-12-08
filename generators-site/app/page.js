@@ -155,7 +155,7 @@ export default function GeneratorsPage({ admin = false, onLogout } = {}) {
     setPrinting(mode);
     try {
       const label = { running: 'الشغالة', standby: 'ستاند باي', LT: 'LT', HT: 'HT', lateLT: 'LT متأخر (3 أيام فأكثر)', lateHT: 'HT متأخر (5 أيام فأكثر)' }[filter] || '';
-      const range = results ? `${search.by === 'removed' ? 'الإزالة' : 'الإيصال'} ${search.from || '…'} → ${search.to || '…'}` : '';
+      const range = results ? `${search.by === 'removed' ? 'الإزالة' : search.by === 'both' ? 'التركيب والإزالة' : 'التركيب'} ${search.from || '…'} → ${search.to || '…'}` : '';
       const govLabel = admin ? (gov === 'all' ? 'كل المحافظات' : `محافظة ${gov}`) : '';
       const blob = await htmlToPdfBlob(buildGeneratorsDoc(rows, { title: [govLabel, label, range].filter(Boolean).join(' — ') }), 'l', 2);
       const name = `مولدات-الفروانية-${todayISO()}.pdf`;
@@ -259,8 +259,9 @@ export default function GeneratorsPage({ admin = false, onLogout } = {}) {
       {showSearch && (
         <div className="gen-flt">
           <div className="gen-seg">
-            <button className={search.by === 'connected' ? 'on' : ''} onClick={() => setSearch({ ...search, by: 'connected' })}>{t("حسب تاريخ الإيصال")}</button>
-            <button className={search.by === 'removed' ? 'on' : ''} onClick={() => setSearch({ ...search, by: 'removed' })}>{t("حسب تاريخ الإزالة")}</button>
+            <button className={search.by === 'connected' ? 'on' : ''} onClick={() => setSearch({ ...search, by: 'connected' })}>{t("تاريخ التركيب")}</button>
+            <button className={search.by === 'removed' ? 'on' : ''} onClick={() => setSearch({ ...search, by: 'removed' })}>{t("تاريخ الإزالة")}</button>
+            <button className={search.by === 'both' ? 'on' : ''} onClick={() => setSearch({ ...search, by: 'both' })}>{t("التركيب والإزالة")}</button>
           </div>
           <div className="gen-seg gen-type-seg">
             {[['all', 'الكل'], ['HT', 'HT'], ['LT', 'LT'], ['standby', 'ستاند باي']].map(([k, label]) => (
@@ -276,6 +277,8 @@ export default function GeneratorsPage({ admin = false, onLogout } = {}) {
               ? t('نتائج البحث: {n} مولد — منها {r} مُزال', { n: rowsCount, r: rows.filter((g) => g.removed_at).reduce((s, g) => s + (g.gen_count || 1), 0) })
               : search.by === 'removed'
                 ? t('اختر الفترة — يطلع لك المولدات اللي انشالت خلالها')
+                : search.by === 'both'
+                ? t('اختر الفترة — يطلع لك كل مولد انركب أو انشال خلالها، مع تاريخ التركيب والإزالة')
                 : t('اختر الفترة — يطلع لك كل المولدات اللي انركبت خلالها حتى لو انشالت بعدين، مع تاريخ الإزالة')}
             {(search.from || search.to) && <button className="gen-link" onClick={() => setSearch({ ...search, from: '', to: '' })}>{t("مسح")}</button>}
           </div>

@@ -48,6 +48,8 @@ const EN = {
 
   // البحث
   'حسب تاريخ الإيصال': 'By connection date',
+  'التركيب والإزالة': 'Installed or removed',
+  'اختر الفترة — يطلع لك كل مولد انركب أو انشال خلالها، مع تاريخ التركيب والإزالة': 'Pick a period — every generator installed or removed during it, with both dates',
   'حسب تاريخ الإزالة': 'By removal date',
   'من / From': 'From',
   'إلى / To': 'To',

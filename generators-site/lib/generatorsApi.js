@@ -23,6 +23,12 @@ export async function searchGenerators({ by, from, to }) {
     if (from) q = q.gte('removed_at', `${from}T00:00:00+03:00`);
     if (to) q = q.lte('removed_at', `${to}T23:59:59+03:00`);
     q = q.order('removed_at', { ascending: true });
+  } else if (by === 'both') {
+    // انركب خلال الفترة أو انشال خلال الفترة
+    const inst = [from && `connected_on.gte.${from}`, to && `connected_on.lte.${to}`].filter(Boolean).join(',');
+    const rem = [from && `removed_at.gte."${from}T00:00:00+03:00"`, to && `removed_at.lte."${to}T23:59:59+03:00"`].filter(Boolean).join(',');
+    if (inst && rem) q = q.or(`and(${inst}),and(${rem})`);
+    q = q.order('connected_on', { ascending: true }).order('installed_at', { ascending: true, nullsFirst: true }).order('created_at', { ascending: true });
   } else {
     if (from) q = q.gte('connected_on', from);
     if (to) q = q.lte('connected_on', to);
