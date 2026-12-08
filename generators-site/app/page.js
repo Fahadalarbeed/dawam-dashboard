@@ -77,6 +77,7 @@ export default function GeneratorsPage({ admin = false, onLogout } = {}) {
   const [editing, setEditing] = useState(null); // المولد اللي ينعدّل
   const [showSearch, setShowSearch] = useState(false);
   const [search, setSearch] = useState({ by: 'connected', from: '', to: '' });
+  const [areaF, setAreaF] = useState('all');
   const [results, setResults] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [removing, setRemoving] = useState(null);   // المولد اللي ينزال
@@ -134,8 +135,9 @@ export default function GeneratorsPage({ admin = false, onLogout } = {}) {
     if (filter === 'LT' || filter === 'HT') list = list.filter((g) => g.gen_type === filter);
     if (filter === 'lateLT') list = list.filter((g) => lateType(g) === 'LT');
     if (filter === 'lateHT') list = list.filter((g) => lateType(g) === 'HT');
+    if (showSearch && areaF !== 'all') list = list.filter((g) => g.area === areaF);
     return list;
-  }, [results, active, filter, byGov]);
+  }, [results, active, filter, byGov, showSearch, areaF]);
   const rowsCount = rows.reduce((s, g) => s + (g.gen_count || 1), 0);
   function inPeriod(ts) {
     if (!ts) return false;
@@ -163,7 +165,7 @@ export default function GeneratorsPage({ admin = false, onLogout } = {}) {
       const label = { running: 'الشغالة', standby: 'ستاند باي', LT: 'LT', HT: 'HT', lateLT: 'LT متأخر (3 أيام فأكثر)', lateHT: 'HT متأخر (5 أيام فأكثر)' }[filter] || '';
       const range = results ? `${search.by === 'removed' ? 'الإزالة' : search.by === 'both' ? 'التركيب والإزالة' : 'التركيب'} ${search.from || '…'} → ${search.to || '…'}` : '';
       const govLabel = admin ? (gov === 'all' ? 'كل المحافظات' : `محافظة ${gov}`) : '';
-      const blob = await htmlToPdfBlob(buildGeneratorsDoc(rows, { title: [govLabel, label, range].filter(Boolean).join(' — ') }), 'l', 2);
+      const blob = await htmlToPdfBlob(buildGeneratorsDoc(rows, { title: [govLabel, showSearch && areaF !== 'all' ? areaF : '', label, range].filter(Boolean).join(' — ') }), 'l', 2);
       const name = `مولدات-الفروانية-${todayISO()}.pdf`;
       if (mode === 'share') await sharePdf(blob, name);
       else {
@@ -274,6 +276,13 @@ export default function GeneratorsPage({ admin = false, onLogout } = {}) {
               <button key={k} className={filter === k ? 'on' : ''} onClick={() => setFilter(k)}>{t(label)}</button>
             ))}
           </div>
+          <div className="gen-area">
+            <label>{t("المنطقة")}</label>
+            <select value={areaF} onChange={(e) => setAreaF(e.target.value)}>
+              <option value="all">{t("كل المناطق")}</option>
+              {AREA_LIST.map((a) => <option key={a} value={a}>{t(a)}</option>)}
+            </select>
+          </div>
           <div className="gen-dr">
             <div><label>{t("من / From")}</label><input type="date" value={search.from} onChange={(e) => setSearch({ ...search, from: e.target.value })} /></div>
             <div><label>{t("إلى / To")}</label><input type="date" value={search.to} onChange={(e) => setSearch({ ...search, to: e.target.value })} /></div>
@@ -286,7 +295,7 @@ export default function GeneratorsPage({ admin = false, onLogout } = {}) {
                 : search.by === 'both'
                 ? t('اختر الفترة — يطلع لك كل مولد انركب أو انشال خلالها، مع تاريخ التركيب والإزالة')
                 : t('اختر الفترة — يطلع لك كل المولدات اللي انركبت خلالها حتى لو انشالت بعدين، مع تاريخ الإزالة')}
-            {(search.from || search.to) && <button className="gen-link" onClick={() => setSearch({ ...search, from: '', to: '' })}>{t("مسح")}</button>}
+            {(search.from || search.to || areaF !== 'all') && <button className="gen-link" onClick={() => { setSearch({ ...search, from: '', to: '' }); setAreaF('all'); }}>{t("مسح")}</button>}
           </div>
         </div>
       )}
@@ -697,6 +706,9 @@ const CSS = `
 .gen-seg button.on { background: var(--gold); border-color: var(--gold); color: #fff; }
 .gen-dr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .gen-dr label { font-size: 11px; color: var(--text-muted); }
+.gen-area { margin-bottom: 8px; }
+.gen-area label { display: block; font-size: 11px; color: var(--text-muted); }
+.gen-area select { width: 100%; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: 'Cairo', sans-serif; font-size: 13px; }
 .gen-hint { font-size: 11.5px; color: var(--text-muted); margin-top: 6px; }
 .gen-link { background: none; border: none; color: var(--gold); font-family: 'Cairo', sans-serif; font-weight: 700; cursor: pointer; margin-inline-start: 8px; }
 .gen-tabs { display: flex; gap: 6px; margin-bottom: 10px; overflow-x: auto; }
