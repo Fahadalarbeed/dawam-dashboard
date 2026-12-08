@@ -27,9 +27,15 @@ function fmtDate(v) {
   const d = new Date(v.length === 10 ? `${v}T00:00:00` : v);
   return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
 }
-// مدة التشغيل: من وقت التركيب (أو تاريخ الإيصال) لين الإزالة أو الحين
+// مدة التشغيل: من تاريخ الإيصال لين الإزالة أو الحين
+// (وقت التركيب يُستخدم بس إذا كان بنفس يوم الإيصال، عشان الساعات تكون دقيقة)
 function runMs(g) {
-  const start = g.installed_at ? new Date(g.installed_at) : new Date(`${g.connected_on}T00:00:00+03:00`);
+  let start = new Date(`${g.connected_on}T00:00:00+03:00`);
+  if (g.installed_at) {
+    const inst = new Date(g.installed_at);
+    const instDay = new Date(inst.getTime() + 3 * 3600e3).toISOString().slice(0, 10);
+    if (instDay === g.connected_on) start = inst;
+  }
   const end = g.removed_at ? new Date(g.removed_at) : new Date();
   return Math.max(0, end - start);
 }
